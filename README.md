@@ -63,10 +63,6 @@ npm run preview    # локальная проверка собранного di
    `news_brain.py`, RSS-источники). `NEWS_OUTPUT_FILE` в юните должен указывать на
    `.../dist/news.json`, чтобы Nginx отдавал именно обновляемый файл.
 
-   `script/twitter_stream.py` в этот юнит намеренно не включён — это отдельный, более
-   хрупкий модуль на Selenium-скрапинге Google-поиска; включайте его в автозапуск только
-   осознанно (детали и риски — в `ARCHITECTURE.md`).
-
 ## Домен ещё не выбран?
 
 В `deploy/nginx.conf.template` и командах выше замените `YOUR_DOMAIN` / `example.com` на

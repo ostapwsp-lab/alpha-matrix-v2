@@ -1,9 +1,16 @@
 import React from "react";
 
+// Every interval CoinGecko's /coins/markets endpoint actually supports for
+// price_change_percentage — see useCoinGeckoMarketData.js. No 1m/5m/15m/4h
+// here on purpose: those aren't real data, just 24h relabeled.
 const TF_LIST = [
   { key: "1h", label: "1H" },
   { key: "24h", label: "24H" },
   { key: "7d", label: "7D" },
+  { key: "14d", label: "14D" },
+  { key: "30d", label: "30D" },
+  { key: "200d", label: "200D" },
+  { key: "1y", label: "1Y" },
 ];
 
 const SORT_LIST = [

@@ -1,5 +1,9 @@
 // src/types.ts
-export type TimeFrame = '1m' | '5m' | '15m' | '1h' | '4h' | '1d' | '1w' | '1M' | '1Y';
+//
+// These intervals match what CoinGecko's /coins/markets endpoint actually
+// returns via price_change_percentage — see useCoinGeckoMarketData.js.
+// There is no 1m/5m/15m/4h/1d/1w/1M data; don't reintroduce those.
+export type TimeFrame = '1h' | '24h' | '7d' | '14d' | '30d' | '200d' | '1y';
 export type SortKey = 'performance' | 'marketCap' | 'volume';
 
 export interface Token {
@@ -8,18 +12,18 @@ export interface Token {
   name: string;
   price: number;
   change1h: number;
-  change4h?: number;
   change24h: number;
   change7d: number;
-  change30d?: number;
-  change1y?: number;
+  change14d: number;
+  change30d: number;
+  change200d: number;
+  change1y: number;
   marketCap: number;
   volume24h: number;
   marketCapRank: number;
-  dominance?: number;
   logo?: string;
   sparklineData?: number[];
-  alert?: boolean; // если есть
+  alert?: boolean;
 }
 
 export interface NewsEvent {
