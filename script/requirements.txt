@@ -1,0 +1,6 @@
+feedparser
+schedule
+requests
+ollama
+# Only needed for twitter_stream.py (optional Selenium/Google-scraping module):
+selenium

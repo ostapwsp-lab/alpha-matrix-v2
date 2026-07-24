@@ -1,0 +1,30 @@
+# systemd unit for the news ingestion loop (script/news_brain.py).
+# It polls RSS feeds every 5 minutes, classifies headlines with a local
+# Ollama model, and rewrites public/news.json in place — Nginx just serves
+# that file as a static asset (see nginx.conf.template).
+#
+# Install:
+#   cp alpha-matrix-news.service.template /etc/systemd/system/alpha-matrix-news.service
+#   # edit User/WorkingDirectory/paths below for your server
+#   systemctl daemon-reload
+#   systemctl enable --now alpha-matrix-news
+#
+# Requires Ollama running locally with the llama3.2:3b model pulled:
+#   ollama pull llama3.2:3b
+
+[Unit]
+Description=Alpha Matrix news ingestion (RSS -> news.json)
+After=network-online.target ollama.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=www-data
+WorkingDirectory=/var/www/alpha-matrix
+Environment=NEWS_OUTPUT_FILE=/var/www/alpha-matrix/dist/news.json
+ExecStart=/var/www/alpha-matrix/script/venv/bin/python /var/www/alpha-matrix/script/news_brain.py
+Restart=on-failure
+RestartSec=15
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,46 @@
+# Nginx site config for Alpha Matrix.
+# Copy to /etc/nginx/sites-available/alpha-matrix, replace YOUR_DOMAIN,
+# symlink into sites-enabled, then `nginx -t && systemctl reload nginx`.
+#
+# Run certbot afterwards to add TLS:
+#   certbot --nginx -d YOUR_DOMAIN -d www.YOUR_DOMAIN
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name YOUR_DOMAIN www.YOUR_DOMAIN;
+
+    root /var/www/alpha-matrix/dist;
+    index index.html;
+
+    # SPA fallback — React Router-less app, but any unknown path should
+    # still resolve to index.html instead of a 404.
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+
+    # Static assets are content-hashed by Vite; cache them hard.
+    location /assets/ {
+        expires 1y;
+        add_header Cache-Control "public, immutable";
+    }
+
+    # news.json is rewritten every few minutes by script/news_brain.py —
+    # never let a cache layer serve a stale copy of it.
+    location = /news.json {
+        add_header Cache-Control "no-cache";
+    }
+
+    # The frontend calls same-origin /api/*; in dev this is Vite's proxy
+    # (vite.config.js). In prod Nginx has to do the same job, otherwise
+    # useCoinGeckoMarketData() has nothing to fetch from.
+    location /api/ {
+        proxy_pass https://api.coingecko.com/api/v3/;
+        proxy_http_version 1.1;
+        proxy_ssl_server_name on;
+        proxy_set_header Host api.coingecko.com;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
