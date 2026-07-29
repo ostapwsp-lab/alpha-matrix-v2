@@ -4,9 +4,13 @@ import time
 import schedule
 from datetime import datetime, timezone, timedelta
 import os
-import ollama
+import sys
 from email.utils import parsedate_to_datetime
 import requests
+
+if sys.stdout.encoding and sys.stdout.encoding.lower() != "utf-8":
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stderr.reconfigure(encoding="utf-8")
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 OUTPUT_FILE = os.environ.get("NEWS_OUTPUT_FILE") or os.path.join(SCRIPT_DIR, "..", "public", "news.json")
@@ -116,45 +120,44 @@ def fetch_all_headlines():
             })
     return all_news
 
+BULLISH_KEYWORDS = [
+    "surge", "surges", "soar", "soars", "rally", "rallies", "jump", "jumps",
+    "gain", "gains", "gaining", "rise", "rises", "rising", "record high",
+    "all-time high", "breakout", "bull", "bullish", "outperform", "beat",
+    "beats", "exceed", "exceeds", "upgrade", "upgraded", "boom", "recovery",
+    "recovers", "climb", "climbs", "rebound",
+]
+
+BEARISH_KEYWORDS = [
+    "crash", "crashes", "plunge", "plunges", "plummet", "plummets", "drop",
+    "drops", "slump", "slumps", "sink", "sinks", "fall", "falls", "falling",
+    "decline", "declines", "bear", "bearish", "sell-off", "selloff", "loss",
+    "losses", "downgrade", "downgraded", "miss", "misses", "recession",
+    "collapse", "collapses", "warns", "warning", "tumble", "tumbles",
+]
+
 def classify_single(news_item):
-    prompt = (
-        f'Определи тип финансовой новости (BULLISH, BEARISH или NEUTRAL) '
-        f'и верни JSON-объект с ключами type, text, src.\n'
-        f'Новость: {news_item["text"]}\n'
-        f'Источник: {news_item["src"]}\n'
-        f'Пример: {{"type":"BULLISH","text":"{news_item["text"]}","src":"{news_item["src"]}"}}'
-    )
-    try:
-        response = ollama.chat(
-            model='llama3.2:3b',
-            messages=[
-                {"role": "system", "content": "Ты – финансовый анализатор. Возвращай только JSON-объект."},
-                {"role": "user", "content": prompt}
-            ],
-            format="json",
-            options={"temperature": 0.0}
-        )
-        raw = response['message']['content'].strip()
-        obj = json.loads(raw)
-        obj['type'] = obj.get('type', 'NEUTRAL').upper()
-        if obj['type'] not in ('BULLISH', 'BEARISH', 'NEUTRAL'):
-            obj['type'] = 'NEUTRAL'
-            
-        obj['text'] = news_item['text']
-        obj['src'] = obj.get('src', news_item['src'])
-        return obj
-    except Exception as e:
-        print(f"  ! Ошибка классификации '{news_item['text'][:60]}...': {e}")
-        return {
-            "type": "NEUTRAL",
-            "text": news_item['text'],
-            "src": news_item['src']
-        }
+    text_lower = news_item["text"].lower()
+    bull_hits = sum(1 for kw in BULLISH_KEYWORDS if kw in text_lower)
+    bear_hits = sum(1 for kw in BEARISH_KEYWORDS if kw in text_lower)
+
+    if bull_hits > bear_hits:
+        sig_type = "BULLISH"
+    elif bear_hits > bull_hits:
+        sig_type = "BEARISH"
+    else:
+        sig_type = "NEUTRAL"
+
+    return {
+        "type": sig_type,
+        "text": news_item["text"],
+        "src": news_item["src"],
+    }
 
 def classify_all(news_items):
     if not news_items:
         return []
-    print(f"  Обрабатываю {len(news_items)} новых заголовков...")
+    print(f"  Классифицирую {len(news_items)} новых заголовков по ключевым словам...")
     return [classify_single(item) for item in news_items]
 
 def update_feed():
@@ -216,7 +219,7 @@ def update_feed():
     save_news(existing_news)
     print(f"\n  -> Добавлено {len(classified)} новых записей. Всего за 24ч: {len(existing_news)}")
 
-print("Запуск новостного мозга (Ollama, только оригинальный текст)...")
+print("Запуск новостного мозга (RSS + классификация по ключевым словам)...")
 update_feed()
 schedule.every(5).minutes.do(update_feed)
 

@@ -302,7 +302,7 @@ export default function AlphaMatrix() {
       </div>
 
       {/* FILTER BAR */}
-      <div style={{ position: "absolute", top: 56, left: 0, right: 0, zIndex: 30 }}>
+      <div style={{ position: "absolute", top: 56, left: 0, right: 0, zIndex: 50 }}>
         <FilterBar
           activeTimeframe={timeframe}
           onTimeframeChange={setTimeframe}
